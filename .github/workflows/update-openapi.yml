@@ -10,10 +10,23 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      - name: Check token availability
+        id: check-token
+        env:
+          TOKEN: ${{ secrets.SKYVERN_OSS_GITHUB_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SKYVERN_OSS_GITHUB_TOKEN secret is not configured. Skipping."
+          fi
       - uses: actions/checkout@v4
+        if: steps.check-token.outputs.available == 'true'
         with:
           token: ${{ secrets.SKYVERN_OSS_GITHUB_TOKEN }}
       - name: Update OpenAPI Spec
+        if: steps.check-token.outputs.available == 'true'
         uses: fern-api/sync-openapi@v2
         with:
           token: ${{ secrets.SKYVERN_OSS_GITHUB_TOKEN }}
